@@ -163,8 +163,11 @@ Scroll · ↓ · Space
       // --- PDF export helper -----------------------------------------
       // ?slide=N shows section N alone with every fragment revealed and
       // all fixed overlays hidden. Used by the headless-screenshot
-      // pipeline that assembles the print/archive PDF.
-      const pdfParam = new URLSearchParams(location.search).get("slide");
+      // pipeline that assembles the print/archive PDF. &step=K reveals only
+      // the first K steps: the pipeline prints a section marked data-build
+      // (a build that replaces what it first showed) at step 0 as well.
+      const pdfParams = new URLSearchParams(location.search);
+      const pdfParam = pdfParams.get("slide");
       if (pdfParam !== null) {
         const i = Math.max(0, Math.min(sections.length - 1, Number(pdfParam) || 0));
         document
@@ -176,7 +179,9 @@ Scroll · ↓ · Space
           "beforeend",
           "<style>astro-dev-toolbar{display:none!important}</style>"
         );
-        revealed[i] = stepGroups(sections[i]).length;
+        const total = stepGroups(sections[i]).length;
+        const stepParam = pdfParams.get("step");
+        revealed[i] = stepParam === null ? total : Math.max(0, Math.min(total, Number(stepParam) || 0));
         applyReveal(i);
         sections[i].scrollIntoView({ behavior: "instant" });
         // Images load after the first scroll and shift layout; re-align once
